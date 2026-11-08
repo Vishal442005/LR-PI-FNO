@@ -1,0 +1,27 @@
+# Model Architecture Configuration for Low-Rank Physics-Informed Fourier Neural Operator (LR-PI-FNO)
+
+model:
+  name: "LR_PI_FNO"
+  in_channels: 14            # Active telemetry sensor channels
+  hidden_dim: 64             # Latent channel dimension (d_v)
+  modes: 16                  # Maximum Fourier cutoff frequency modes (k_max)
+  num_layers: 4              # Number of continuous Fourier spectral convolution layers
+  spatial_points: 64         # Spatial circumferential nodes for Reynolds EHL PDE
+  tucker_rank: [8, 8, 8]     # Tucker tensor core ranks (R1, R2, R3) for 78.4% parameter compression
+
+physics:
+  lambda_pde: 0.1            # Elastohydrodynamic Reynolds lubrication residual weight
+  lambda_paris: 0.1          # Stochastic Paris-Erdogan fatigue crack ODE weight
+  lambda_mono: 0.5           # Irreversible thermodynamic & fracture monotonicity weight
+  base_viscosity_eta0: 0.04  # Pa*s
+  barus_alpha_p: 2.2e-8      # Pa^-1
+  thermal_beta_T: 0.03       # K^-1
+  paris_C: 2.5e-11           # m/(cycle * (MPa*sqrt(m))^m)
+  paris_m: 3.2               # Paris exponent
+
+edge_hardware:
+  target_gpu: "NVIDIA GeForce RTX 2050 Mobile"
+  vram_budget_mb: 4096
+  max_training_vram_mb: 850
+  mixed_precision: "fp16"
+  fft_precision: "fp32"      # Enforces Float32 for cuFFT power-of-two stability

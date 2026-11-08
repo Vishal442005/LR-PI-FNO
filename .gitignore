@@ -1,0 +1,56 @@
+# ==============================================================================
+# STRICT EXCLUSIONS (No Manuscript, LaTeX, Word, or Zip submission files)
+# ==============================================================================
+*.pdf
+*.tex
+*.bib
+*.docx
+*.doc
+*.zip
+
+# LaTeX auxiliary files
+*.aux
+*.log
+*.bbl
+*.blg
+*.out
+*.toc
+*.lof
+*.lot
+*.synctex*
+*.fls
+*.fdb_latexmk
+
+# Manuscript submission and literature folders
+manuscript/
+manuscript
+submission_TIM/
+submission_TIM
+submission_elsevier/
+submission_elsevier
+submission_elseiver/
+submission_elseiver
+papers/
+papers
+
+# Data cache (reproducible via scripts/01_run_preprocessing.py)
+data/cache/
+data/cache
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environments
+.venv/
+venv/
+env/
+.env
+
+# OS-specific
+.DS_Store
+Thumbs.db

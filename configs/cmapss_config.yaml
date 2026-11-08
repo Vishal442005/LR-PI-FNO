@@ -1,0 +1,30 @@
+# NASA C-MAPSS Turbofan Engine Dataset Configuration (FD001 - FD004)
+
+dataset:
+  name: "NASA_C_MAPSS"
+  subsets: ["FD001", "FD002", "FD003", "FD004"]
+  sequence_length: 30        # Temporal sliding window length (L)
+  stride: 1
+  max_rul_clip: 125.0        # Piecewise-linear RUL upper threshold
+
+features:
+  operational_settings: ["setting_1", "setting_2", "setting_3"]
+  active_sensors: [2, 3, 4, 7, 8, 9, 11, 12, 13, 14, 15, 17, 20, 21]
+  num_regimes:
+    FD001: 1
+    FD002: 6
+    FD003: 1
+    FD004: 6
+
+conformal_safety:
+  alpha: 0.05                # 95% confidence guarantee
+  beta_late: 1.0             # Severe penalty for late failure predictions
+  beta_early: 2.5            # Mild penalty for early conservative predictions
+
+cmdp_controller:
+  nominal_shaft_rpm: 1800.0
+  inspection_threshold_cycles: 25.0
+  emergency_shutdown_cycles: 8.0
+  max_derate_pct: 15.0
+  preventive_cost_usd: 2500.0
+  catastrophic_cost_usd: 35000.0

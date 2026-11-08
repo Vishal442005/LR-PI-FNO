@@ -1,0 +1,40 @@
+# IEEE PHM 2012 PRONOSTIA Bearing Dataset Configuration
+
+dataset:
+  name: "PRONOSTIA_Bearings"
+  sampling_rate_hz: 25600
+  duration_per_file_sec: 0.1
+  interval_sec: 10.0
+  operating_conditions:
+    condition_1:
+      speed_rpm: 1800.0
+      load_n: 4000.0
+      train_bearings: ["Bearing1_1", "Bearing1_2"]
+      test_bearings: ["Bearing1_3", "Bearing1_4", "Bearing1_5", "Bearing1_6", "Bearing1_7"]
+    condition_2:
+      speed_rpm: 1650.0
+      load_n: 4200.0
+      train_bearings: ["Bearing2_1", "Bearing2_2"]
+      test_bearings: ["Bearing2_3", "Bearing2_4", "Bearing2_5", "Bearing2_6", "Bearing2_7"]
+    condition_3:
+      speed_rpm: 1500.0
+      load_n: 5000.0
+      train_bearings: ["Bearing3_1", "Bearing3_2"]
+      test_bearings: ["Bearing3_3"]
+
+kinematics:
+  bearing_type: "NSK 6804RS"
+  pitch_diameter_mm: 26.0
+  ball_diameter_mm: 3.5
+  num_balls: 13
+  contact_angle_deg: 0.0
+  fault_characteristic_frequencies:
+    BPFO_order: 5.769        # Outer raceway defect frequency order
+    BPFI_order: 7.231        # Inner raceway defect frequency order
+    BSF_order: 3.636         # Ball spin frequency order
+    FTF_order: 0.444         # Fundamental train frequency order
+
+vmd_parameters:
+  num_modes_K: 5
+  alpha_penalty: 2000
+  spectral_kurtosis_window: 128
