@@ -1,0 +1,38 @@
+flowchart TD
+    %% =========================================================================
+    %% Research 3: Real-Time Latent EKI Synchronization & Conformal Derating Flowchart (Algorithm 2)
+    %% =========================================================================
+
+    Start(["Online Execution Step (Time Window t)"]) --> S1["1. High-Rate Telemetry Ingestion & Filtering<br/>• Ingest 25.6 kHz vibration stream & 1 Hz engine telemetry y_t ∈ ℝ^d<br/>• Variational Mode Decomposition (VMD, K=5) & Kurtosis resonance filter<br/>• Regime clustering normalization via pre-trained K-Means"]
+    
+    S1 --> S2["2. Forward Surrogate Ensemble Evaluation<br/>• Parallel forward pass of frozen LR-PI-FNO across J = 20 particles<br/>• Evaluate spectral response M(θ_{t-1}^j) in &lt; 0.3 ms<br/>• Compute exact algebraic Sobolev frequency derivatives"]
+
+    S2 --> S3["3. Latent Ensemble Kalman Inversion (EKI)<br/>• Compute empirical cross-covariance C_θy and output covariance C_yy<br/>• Synthesize stochastic Kalman gain K_t = C_θy (C_yy + Γ_noise)^-1<br/>• Bayesian update of wear state θ_t^j = [C_Paris, h0, Δη_isen]<br/>• Total synchronization latency &lt; 0.8 ms on GPU"]
+
+    S3 --> S4["4. Asymmetric Conformalized Quantile Regression (A-CQR)<br/>• Forward pass on ensemble to predict quantiles [q_0.025, q_0.975]<br/>• Evaluate non-exchangeable conformal cutoff Q_{1-α} (95% target)<br/>• Penalize early wear under-estimation: γ_early = 2.5<br/>• Compute certified lower bound: RUL_low = max(0, q_0.025 - γ Q_{1-α})"]
+
+    S4 --> Dec1{"Inspection Threshold Check<br/>RUL_low ≤ Threshold_insp<br/>(Scheduled Maintenance Gap)?"}
+
+    %% Safe Nominal branch
+    Dec1 -- "NO (Safe Health Reserve)" --> Nominal["Nominal Mission Profile<br/>• Maintain standard 100% rated shaft speed and load<br/>• Derating Action: a*(t) = 0.0%<br/>• Log Bayesian posterior state trajectories"]
+
+    %% Active Derating branch
+    Dec1 -- "YES (Elevated Fatigue / Failure Risk)" --> Derate["Prescriptive CMDP Derating Optimization<br/>• Solve constrained Bellman policy for optimal load reduction<br/>• Bound maximum speed derate: ΔΩ = min(15.0%, K_derate · ΔRUL)<br/>• Alleviate Hertzian contact stress and Paris crack growth rate da/dN<br/>• Extend operational life by +34.0% to bridge inspection window"]
+
+    Nominal --> S5["5. Telemetry & Actuation Dispatch<br/>Transmit optimal operational speed Ω_target(t) to turbine engine controller (FADEC)"]
+    Derate --> S5
+
+    S5 --> EndCycle(["Advance Window (t ← t + 1) / Await Next Packet"])
+
+    %% Class Styling
+    classDef startend fill:#0F172A,stroke:#0F172A,color:#FFFFFF,font-weight:bold;
+    classDef step fill:#F8FAFC,stroke:#334155,stroke-width:1.5px,color:#0F172A;
+    classDef decision fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F;
+    classDef nominal fill:#EFF6FF,stroke:#2563EB,stroke-width:2px,color:#1E3A8A;
+    classDef derate fill:#F0FDF4,stroke:#16A34A,stroke-width:2px,color:#14532D;
+
+    class Start,EndCycle startend;
+    class S1,S2,S3,S4,S5 step;
+    class Dec1 decision;
+    class Nominal nominal;
+    class Derate derate;

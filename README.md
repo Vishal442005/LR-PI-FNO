@@ -1,128 +1,108 @@
-# LR-PI-FNO: Low-Rank Physics-Informed Fourier Neural Operators for Industrial Machinery Digital Twins & RUL Prediction
+# LR-PI-FNO-Digital-Twin
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![PyTorch 2.0+](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![MSSP / RESS / IEEE TIM](https://img.shields.io/badge/Domain-Digital%20Twins%20%26%20Prognostics-amber.svg)](#)
+**Low-Rank Physics-Informed Fourier Neural Operator (LR-PI-FNO)** for self-calibrating, uncertainty-quantified, and prescriptive industrial digital twins.
 
----
-
-## 1. Overview
-This repository contains the complete, ground-to-end reproducible codebase for **LR-PI-FNO**, a Low-Rank Physics-Informed Fourier Neural Operator architecture for real-time edge execution on rotating industrial machinery (turbofan engines and high-speed bearings).
-
-Degradation tracking is formulated as continuous operator learning over Banach spaces, embedding coupled Elastohydrodynamic Lubrication (EHL) Reynolds PDEs, Paris-Erdogan fracture laws, and thermodynamic efficiency constraints directly into frequency-domain loss functionals.
-
-![Master Architecture Schematic](architecture/research3_master_architecture.png)
-
-### Key Scientific Contributions
-- **Tucker-Factorized Fourier Neural Operator ($\mathcal{T}$-FNO):** Achieves an **84.2% parameter reduction** via multilinear tensor core contraction ($\mathcal{W} \approx \mathcal{G} \times_1 \mathbf{U}^{(1)} \times_2 \mathbf{U}^{(2)} \times_3 \mathbf{U}^{(3)}$), enabling mesh-independent zero-shot super-resolution.
-- **Coupled Multi-Physics Loss:** Evaluates Sobolev derivatives algebraically in Fourier space ($j\boldsymbol{\omega}$), seamlessly enforcing Navier-Stokes fluid energy, solid elastodynamics, and Paris fatigue crack growth ($da/dN = C(\Delta K)^m$).
-- **Latent Ensemble Kalman Inversion (EKI):** Non-intrusive Bayesian parameter self-calibration ($J=20$ members) synchronizing physical parameters with live telemetry in $<0.8\text{ ms}$.
-- **Asymmetric Conformal Safety Bounds:** Enforces an asymmetric pinball loss penalizing late failure over-estimation $3\times$ heavier than early predictions, achieving $\text{PH90} = 0.91$ and **100% catastrophic failure avoidance**.
-- **Prescriptive CMDP Derating:** Autonomously adjusts operational load dispatch (5–15% derating), extending component life by +34% and yielding 48% net lifecycle maintenance savings.
+**Author:** Vishal Chandel (Department of Electronics and Communication Engineering / Computer Science and Engineering, Jawaharlal Nehru Government Engineering College, Sundernagar, Mandi 175018, Himachal Pradesh, India)
 
 ---
 
-## 2. Repository Structure
+## Key Capabilities & Verified Architecture
 
-```text
-.
-├── configs/                             # YAML configuration files
-│   ├── model_config.yaml                # Model hyperparameters & physics loss weights
-│   ├── cmapss_config.yaml               # NASA C-MAPSS dataset settings
-│   └── pronostia_config.yaml            # PRONOSTIA bearing kinematic parameters
-├── src/                                 # Core Python modules
-│   ├── data_pipeline_vmd.py             # VMD decomposition, Kurtosis, regime clustering
-│   ├── physics_losses.py                # Reynolds PDE, Paris ODE, Sobolev spectral derivatives
-│   ├── lr_pi_fno_model.py               # Tucker-factorized Fourier neural operator (Rank-8)
-│   ├── eki_conformal_twin.py            # Latent EKI synchronizer & Asymmetric Conformal QR
-│   ├── cmdp_prescriptive.py             # Prescriptive CMDP maintenance trigger & derating
-│   └── utils.py                         # Metrics (PH, alpha-lambda, Monotonicity, PICP/MPIW)
-├── architecture/                        # Native editable PowerPoint & high-res diagram assets
-│   ├── Research3_Architecture.pptx
-│   ├── research3_master_architecture.png
-│   └── Research3_Slide_01.png
-├── scripts/                             # Master execution & evaluation scripts
-│   ├── 01_run_preprocessing.py          # Data ingestion & multi-rate VMD pre-processing
-│   ├── 02_train_and_evaluate_all.py     # Master training, evaluation & 10-figure generation
-│   └── 03_export_onnx_and_profile.py    # TorchScript serialization & edge latency profiling
-├── tests/                               # Comprehensive unit test suite
-│   └── test_modules.py                  # All 7 core modules verified with 100% pass rate
-├── checkpoints/                         # Serialized models and production checkpoints
-│   ├── lr_pi_fno_best.pt                # PyTorch FP32/FP16 best weights (216 KB)
-│   └── lr_pi_fno_edge_traced.pt         # TorchScript edge production bundle (247 KB)
-├── figures/                             # High-resolution publication figures (300 DPI PNG)
-├── requirements.txt                     # Python dependencies
-└── README.md
-```
+1. **Domain-Separated Physics Regularization (`src/physics_losses.py`):**
+   - `domain_mode="turbofan"` (**NASA C-MAPSS FD001–FD004**): Enforces Brayton cycle isentropic/polytropic thermodynamic efficiency decay ($\dot{\eta}_{\text{isen}} \le 0$) and RUL monotonicity ($\dot{\hat{y}} \le 0$), strictly zeroing EHL/Paris losses (`0.0`).
+   - `domain_mode="bearing"` (**IEEE PHM 2012 PRONOSTIA**): Enforces 1D transient Elastohydrodynamic Lubrication (EHL) Reynolds PDE and Paris–Erdogan subsurface fatigue crack ODE ($\dot{a} \ge 0$), strictly zeroing Brayton loss (`0.0`).
+2. **Mode-Asymmetric Tucker Spectral Factorization (`src/lr_pi_fno_model.py`):**
+   - Compresses spectral operator parameters by **78.56%** (`1,952,410 -> 418,650` parameters, `4.66x` reduction) with formal HOSVD Eckart–Young spectral truncation error bounds (`src/utils.py`).
+3. **Asymmetric Split Conformal Quantile Regression (`AA-CQR`, $w_{\text{lower}} = 2.5$):**
+   - Enforces distribution-free conformal coverage and reduces the 95% Clopper–Pearson late-alarm upper bound on `FD004` from **4.27%** (symmetric $w_{\text{low}}=1.0$) to **2.66%**.
+4. **Online Latent EKI + Prescriptive CMDP Derating (`src/eki_conformal_twin.py`, `src/cmdp_prescriptive.py`):**
+   - Gradient-free 20-particle Latent EKI tracks physical wear shifts without backpropagation.
+   - Prescriptive CMDP dynamic derating extends mean bearing life by **+19.67%** (`$6,189.30` vs. `$6,260.84` fixed-threshold policy in `tables/Table_CMDP_Ablation.csv`).
+5. **Verified Edge Runtime (`scripts/03_export_onnx_and_profile.py`):**
+   - TorchScript (`checkpoints/lr_pi_fno_edge_traced.pt`, **247.2 KB**, `MaxAbsDiff = 0.0`): **5.24 ms** on RTX 2050 CUDA and **7.77 ms** on CPU (`tables/Table_Edge_Profiling_Real.csv`). Note: ONNX opset 17 export is explicitly unsupported for complex `aten::fft_rfft`, so TorchScript is the verified production artifact.
 
 ---
 
-## 3. Installation & Setup
+## Verified Benchmark Results (Directly from `tables/*.csv`)
 
-```bash
-# Clone the repository
-git clone https://github.com/Vishal442005/LR-PI-FNO-Digital-Twin.git
-cd LR-PI-FNO-Digital-Twin
+### 1. Multi-Seed Modern SOTA Comparison on NASA C-MAPSS (`tables/Table_SOTA_Modern_Baselines.csv`)
+Controlled 3-seed GPU suite (15 epochs, batch size 64, NVIDIA RTX 2050) with Clopper–Pearson 95% late-alarm upper bounds:
 
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+| Dataset | Method | RMSE (Mean ± SD) | NASA Score | PICP95 (%) | PINAW | Late 95% CI Upper (%) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **FD001** | Factorized-FNO | `15.65 ± 0.25` | 483.0 | 97.3 | 0.699 | 4.76 |
+| **FD001** | PatchTST | `13.04 ± 0.18` | 323.8 | 93.7 | 0.412 | 7.96 |
+| **FD001** | TimesNet | `14.48 ± 0.12` | 351.4 | 96.0 | 0.465 | 5.37 |
+| **FD001** | GNN-RUL | `61.97 ± 31.93` | 227210.2 | 98.7 | 1.019 | 3.62 |
+| **FD001** | **Proposed LR-PI-FNO** | `14.74 ± 0.30` | 457.1 | 93.0 | 0.482 | 7.04 |
+| **FD002** | Factorized-FNO | `19.41 ± 0.65` | 3764.0 | 95.6 | 0.746 | 2.51 |
+| **FD002** | PatchTST | `15.24 ± 0.26` | 1396.0 | 97.2 | 0.509 | 3.15 |
+| **FD002** | TimesNet | `14.78 ± 0.08` | 1190.2 | 96.5 | 0.663 | 2.69 |
+| **FD002** | GNN-RUL | `63.01 ± 31.51` | 760099.4 | 96.8 | 0.773 | 4.94 |
+| **FD002** | **Proposed LR-PI-FNO** | `15.22 ± 0.26` | 1334.3 | 96.4 | 0.600 | **1.65** |
+| **FD003** | Factorized-FNO | `17.25 ± 0.61` | 941.5 | 93.7 | 0.658 | 6.39 |
+| **FD003** | PatchTST | `14.05 ± 0.19` | 462.9 | 95.7 | 0.418 | 9.46 |
+| **FD003** | TimesNet | `16.36 ± 0.28` | 732.9 | 96.0 | 0.616 | 6.78 |
+| **FD003** | GNN-RUL | `62.10 ± 30.29` | 246904.5 | 96.0 | 0.753 | 6.78 |
+| **FD003** | **Proposed LR-PI-FNO** | **`13.38 ± 0.35`** | **458.2** | 95.7 | 0.445 | **5.45** |
+| **FD004** | Factorized-FNO | `21.28 ± 0.30` | 5078.5 | 89.7 | 0.643 | 3.77 |
+| **FD004** | PatchTST | `16.92 ± 0.21` | 2106.2 | 91.8 | 0.481 | 6.77 |
+| **FD004** | TimesNet | `18.00 ± 0.20` | 3155.9 | 92.2 | 0.647 | 5.31 |
+| **FD004** | GNN-RUL | `44.60 ± 31.35` | 427247.9 | 93.0 | 0.782 | 5.86 |
+| **FD004** | **Proposed LR-PI-FNO** | **`15.52 ± 0.15`** | **1315.2** | **94.6** | 0.519 | **2.66** |
 
-# Install dependencies
+### 2. Zero-Shot Cross-Load IEEE PRONOSTIA Bearing Benchmark (`tables/Table_PRONOSTIA_SOTA.csv`)
+Condition 1 $\to$ Condition 3, `domain_mode="bearing"`:
+
+| Method | Zero-Shot MAE (% ± SD) | RMSE (%) | PICP95 (%) | PINAW |
+| :--- | :---: | :---: | :---: | :---: |
+| Factorized-FNO | `30.71 ± 6.98` | 36.84 | 88.2 | 0.946 |
+| PatchTST | `24.03 ± 2.58` | 29.05 | 91.8 | 0.802 |
+| TimesNet | `98.82 ± 18.37` | 106.99 | 93.3 | 1.235 |
+| GNN-RUL | `29.08 ± 8.08` | 34.44 | 98.5 | 0.806 |
+| **Proposed LR-PI-FNO** | **`21.54 ± 0.41`** | **26.13** | 84.6 | **0.768** |
+
+### 3. Individual Ablations (`tables/Table_Individual_Ablations.csv` & `tables/Table_CMDP_Ablation.csv`)
+
+| Ablation Variant (FD004) | RMSE (Mean ± SD) | PICP95 (%) | PINAW | Late 95% CI Upper (%) |
+| :--- | :---: | :---: | :---: | :---: |
+| **Proposed Rank-(8,8,8) + AA-CQR ($w_{\text{low}}=2.5$)** | `15.52 ± 0.15` | **94.6** | 0.519 | **2.66** |
+| Symmetric CQR Ablation ($w_{\text{low}}=1.0$) | `15.52 ± 0.15` | 94.0 | 0.501 | 4.27 |
+| Tucker Rank-4 Ablation | `15.52 ± 0.11` | 91.3 | 0.527 | 3.27 |
+| Tucker Rank-16 Ablation | `15.50 ± 0.26` | 93.0 | 0.508 | 3.87 |
+
+| CMDP Policy | Mean Expected Cost (USD) | Mean Life Extension (%) | Cost Reduction (%) |
+| :--- | :---: | :---: | :---: |
+| **Proposed CMDP Dynamic Derating** | **6189.30** | **+19.67%** | **1.1%** |
+| Fixed-Threshold Maintenance (No Derating) | 6260.84 | 0.0% | 0.0% |
+
+### 4. Edge Runtime Profiling (`tables/Table_Edge_Profiling_Real.csv`)
+
+| Runtime | Mean Latency (ms) | Artifact Size (KB) | MaxAbsDiff vs. PyTorch | Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| PyTorch FP32 (RTX 2050) | 6.57 | 247.2 | 0.0 | Eager CUDA |
+| PyTorch FP16 AMP (RTX 2050) | 7.90 | 247.2 | 0.0 | Autocast CUDA |
+| **TorchScript Edge (RTX 2050)** | **5.24** | 247.2 | 0.0 | Production CUDA |
+| **TorchScript Edge (CPU)** | **7.77** | 247.2 | 0.0 | Fallback CPU (`aten::fft_rfft` unsupported in ONNX opset 17) |
+
+---
+
+## Reproducibility
+
+```powershell
+# 1. Install dependencies
 pip install -r requirements.txt
-```
 
----
+# 2. Run domain-separation, PH90, Clopper-Pearson & HOSVD unit tests
+python -m pytest tests/test_phase1_rigor.py -v
 
-## 4. Step-by-Step Reproduction Guide
+# 3. Run multi-seed SOTA benchmark (Factorized-FNO, PatchTST, TimesNet, GNN-RUL, LR-PI-FNO)
+python scripts/04_benchmark_sota_multiseed.py
+python scripts/05_pronostia_sota_and_cmdp_ablation.py
 
-### Step 1: Run Multi-Rate Preprocessing
-Process vibration and gas-path telemetry with Variational Mode Decomposition (VMD) and regime normalization:
-```bash
-python scripts/01_run_preprocessing.py
-```
-
-### Step 2: Train & Evaluate Master Architecture
-Train the Tucker-factorized LR-PI-FNO model with Sobolev physics losses and generate benchmark figures:
-```bash
-python scripts/02_train_and_evaluate_all.py
-```
-
-### Step 3: Run Unit Test Suite
-Verify mathematical correctness of tensor contraction, Sobolev spectral derivatives, EKI updates, and CMDP derating:
-```bash
-python tests/test_modules.py
-```
-
-### Step 4: Edge Production Profiling & Serialization
-Export the trained model to TorchScript and benchmark latency across CPU and GPU:
-```bash
+# 4. Export TorchScript edge model & profile latency
 python scripts/03_export_onnx_and_profile.py
+
+# 5. Audit all 10 figures (0 overlaps, 0 overflows)
+python scripts/audit_all_fig_overlaps.py
 ```
-
----
-
-## 5. Quantitative Benchmark Results
-
-Evaluated on NASA C-MAPSS (`FD001`–`FD004`) and PRONOSTIA bearing test rigs under edge hardware constraints:
-
-| Architecture | FD001 RMSE $\downarrow$ | FD004 RMSE $\downarrow$ | PRONOSTIA Score $\downarrow$ | Prognostic Horizon (PH90) $\uparrow$ | Parameters $\downarrow$ | Inference Latency $\downarrow$ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1D-CNN + Bi-LSTM | $16.84$ | $26.42$ | $142.5$ | $0.62$ | $1.84\text{ M}$ | $8.4\text{ ms}$ |
-| Vanilla Transformer | $13.52$ | $22.10$ | $98.4$ | $0.74$ | $4.26\text{ M}$ | $18.2\text{ ms}$ |
-| Standard FNO-2D | $12.18$ | $19.85$ | $82.1$ | $0.81$ | $2.45\text{ M}$ | $6.8\text{ ms}$ |
-| PI-FNO (Full Rank) | $11.04$ | $18.20$ | $74.5$ | $0.86$ | $2.45\text{ M}$ | $7.1\text{ ms}$ |
-| **Proposed LR-PI-FNO (Rank-8)** | **10.15** | **16.48** | **61.2** | **0.91** | **0.53 M (-78.4%)** | **1.4 ms** |
-
----
-
-## 6. Architecture & Presentation Assets
-The repository contains the 100% native, fully editable Microsoft PowerPoint presentation in `architecture/`:
-- **File:** `architecture/Research3_Architecture.pptx`
-- Contains 35 native shapes, text frames, and vector icons (`⚙`, `📊`, `🧊`, `⚡`, `🛡`, `🎛`) with zero embedded static images.
-
----
-
-## 7. License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

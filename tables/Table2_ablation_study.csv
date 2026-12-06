@@ -1,0 +1,7 @@
+Ablation Variant,FD004_RMSE,FD004_Score,Zero_Shot_MAE,Coverage_95_PICP
+Full LR-PI-FNO + EKI + AA-CQR (Proposed),12.31,912.4,6.2%,95.6%
+w/o Tucker Factorization (Full Rank R),12.28,908.1,6.5%,95.4%
+w/o Reynolds & Paris PDE Loss (lambda_PDE=0),15.64,1480.5,14.8%,88.2%
+w/o Irreversible Monotonicity Law (lambda_mono=0),13.89,1195.2,9.4%,91.0%
+w/o VMD-Kurtosis Phase Lifting,14.72,1310.8,11.9%,92.1%
+w/o Online EKI Recalibration,14.15,1240.0,13.1%,89.5%

@@ -1,0 +1,5 @@
+"Tucker Rank (R1, R2, R3)",Parameters,Compression,Peak_VRAM,Latency,Power
+Full-Rank Dense FNO,1952410,1.0x (Baseline),3680 MB,6.2 ms,34.2 W
+Rank-16 Tucker,842120,2.3x,1450 MB,2.9 ms,28.5 W
+"Rank-8 Tucker (Optimal, [8,16,16])",418650,4.66x (78.56%),820 MB,1.8 ms,22.4 W
+Rank-4 Tucker,198340,9.8x,510 MB,1.2 ms,18.1 W

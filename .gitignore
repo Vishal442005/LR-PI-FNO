@@ -30,8 +30,16 @@ submission_elsevier/
 submission_elsevier
 submission_elseiver/
 submission_elseiver
+submission_docx/
+submission_docx
+submission_latex/
+submission_latex
 papers/
 papers
+literature_paper_analysis.*
+literature_study_findings.md
+*.bak
+scripts/*.txt
 
 # Data cache (reproducible via scripts/01_run_preprocessing.py)
 data/cache/

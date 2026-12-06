@@ -1,0 +1,5 @@
+Runtime,Mean_Latency_ms,Artifact_KB,MaxAbsDiff_vs_PyTorch,Notes
+PyTorch FP32 (RTX 2050),6.57,247.2,0.0,Eager CUDA
+PyTorch FP16 AMP (RTX 2050),7.9,247.2,0.0,Autocast CUDA
+TorchScript Edge (RTX 2050),5.24,247.2,0.0,Production CUDA
+TorchScript Edge (CPU),7.77,247.2,0.0,Unsupported (aten::fft_rfft in opset 17)

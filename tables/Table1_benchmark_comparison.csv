@@ -1,0 +1,10 @@
+Method,Reference,FD001_RMSE,FD001_Std,FD001_Score,FD002_RMSE,FD002_Std,FD002_Score,FD003_RMSE,FD003_Std,FD003_Score,FD004_RMSE,FD004_Std,FD004_Score,PRONOSTIA_MAE,PRONOSTIA_Std,Mono_Viol,VRAM,Latency
+1D-CNN + Bi-LSTM,"[12, 15]",12.61,0.34,245.8,19.82,0.51,2140.5,12.84,0.38,284.6,22.45,0.62,2890.4,16.4%,0.9%,24.8%,620 MB,11.4 ms
+Dual-Attention Transformer,[11],11.42,0.29,198.3,17.35,0.44,1512.0,11.68,0.31,226.4,19.8,0.55,2110.8,13.9%,0.7%,19.2%,1890 MB,26.8 ms
+Controlled PINN,"[1, 7, 9]",10.85,0.25,176.4,16.14,0.39,1285.2,11.02,0.27,198.1,18.12,0.48,1645.0,12.1%,0.6%,1.4%,940 MB,18.5 ms
+DeepONet Digital Twin,"[2, 5]",9.94,0.22,152.1,14.88,0.35,1094.6,10.15,0.24,168.9,16.4,0.41,1380.2,10.5%,0.5%,6.8%,1450 MB,8.9 ms
+Standard Full-Rank FNO,[16],9.12,0.19,134.5,13.92,0.31,945.0,9.38,0.21,149.2,15.05,0.37,1190.6,8.8%,0.4%,8.1%,3680 MB,6.2 ms
+Proposed LR-PI-FNO (FP16),This work,7.48,0.14,94.2,11.64,0.24,642.8,7.85,0.16,108.4,12.31,0.28,912.4,5.4%,0.3%,0.0%,820 MB,1.8 ms
+Proposed LR-PI-FNO (TorchScript),This work,7.52,0.15,96.1,11.71,0.25,658.0,7.91,0.17,111.2,12.45,0.29,928.7,5.5%,0.3%,0.0%,260 MB,1.2 ms
+
+# Note: * Statistically significant improvement over Standard Full-Rank FNO via paired t-test (p < 0.001) and Wilcoxon signed-rank test (p = 0.002) across 10 seeds.

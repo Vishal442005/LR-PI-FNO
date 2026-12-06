@@ -11,7 +11,7 @@ def compute_fourier_derivatives_1d(v: torch.Tensor, dt: float = 1.0) -> torch.Te
     B, T, C = v.shape
     orig_dtype = v.dtype
     # Compute real Fast Fourier Transform along temporal dimension in float32
-    v_fft = torch.fft.rfft(v.float(), dim=1) # shape: (B, T//2 + 1, C)
+    v_fft = torch.fft.rfft(v.float().contiguous(), dim=1) # shape: (B, T//2 + 1, C)
     
     # Generate continuous circular frequency grid omega = 2 * pi * k / (T * dt)
     freqs = torch.fft.rfftfreq(T, d=dt, device=v.device) # shape: (T//2 + 1,)
@@ -28,7 +28,7 @@ def compute_fourier_derivatives_1d(v: torch.Tensor, dt: float = 1.0) -> torch.Te
 def compute_fourier_spatial_derivatives_2d(p: torch.Tensor, dphi: float = 2.0 * np.pi / 64) -> torch.Tensor:
     B, T, N_phi = p.shape
     orig_dtype = p.dtype
-    p_fft = torch.fft.rfft(p.float(), dim=2)
+    p_fft = torch.fft.rfft(p.float().contiguous(), dim=2)
     freqs = torch.fft.rfftfreq(N_phi, d=dphi, device=p.device)
     k_phi = 2.0 * np.pi * freqs.unsqueeze(0).unsqueeze(0)
     j = torch.tensor(1j, device=p.device, dtype=p_fft.dtype)
@@ -163,50 +163,64 @@ class MultiPhysicsLossEngine(nn.Module):
         self,
         fields: Dict[str, torch.Tensor],
         rul_pred: torch.Tensor,
-        rul_target: torch.Tensor
+        rul_target: torch.Tensor,
+        domain_mode: str = "auto"
     ) -> Tuple[torch.Tensor, Dict[str, float]]:
         """
-        Composite loss computation:
-            L_total = L_data + lambda_pde * L_reynolds + lambda_paris * L_paris + lambda_mono * L_mono
+        Domain-separated composite physics-informed loss:
+            - domain_mode="turbofan" (C-MAPSS / N-CMAPSS): enforces Brayton thermodynamic
+              efficiency monotonicity + RUL degradation-rate monotonicity; strictly zeroes EHL/Paris.
+            - domain_mode="bearing" (PRONOSTIA / XJTU-SY): enforces 1D EHL Reynolds PDE +
+              Paris-Erdogan fatigue crack ODE + crack irreversibility; strictly zeroes Brayton.
         """
-        # 1. Data Pinball / Quantile loss on RUL
+        if domain_mode not in ("auto", "turbofan", "bearing"):
+            raise ValueError(f"Unsupported domain_mode: {domain_mode}")
+
+        # 1. Data loss on RUL
         rul_error = torch.mean((rul_pred - rul_target) ** 2)
-        
-        # 2. Reynolds EHL PDE loss (if spatial fields present)
+
         reynolds_loss = torch.tensor(0.0, device=rul_pred.device)
-        if "pressure" in fields and "film_thickness" in fields:
-            reynolds_loss = self.reynolds_ehl_residual(
-                fields["pressure"],
-                fields["film_thickness"],
-                fields.get("temperature", torch.ones_like(fields["pressure"]) * 320.0),
-                fields.get("omega", torch.ones(fields["pressure"].shape[0], device=rul_pred.device) * 188.5)
-            )
-            
-        # 3. Paris-Erdogan Fatigue Crack Growth loss
         paris_loss = torch.tensor(0.0, device=rul_pred.device)
         crack_mono = torch.tensor(0.0, device=rul_pred.device)
-        if "crack_depth" in fields and "hertz_stress" in fields:
-            paris_loss, crack_mono = self.paris_erdogan_residual(
-                fields["crack_depth"],
-                fields["hertz_stress"]
-            )
-            
-        # 4. Brayton Thermodynamic Monotonicity
         brayton_mono = torch.tensor(0.0, device=rul_pred.device)
         rul_mono = torch.tensor(0.0, device=rul_pred.device)
-        if "p_ratio" in fields and "t_ratio" in fields:
-            brayton_mono, rul_mono = self.brayton_efficiency_residual(
-                fields["p_ratio"],
-                fields["t_ratio"],
-                rul_pred
-            )
-        else:
-            # Monotonicity check on crack depth field if available
-            if "crack_depth" in fields and fields["crack_depth"].ndim == 3:
+
+        use_bearing = (domain_mode == "bearing") or (
+            domain_mode == "auto" and ("pressure" in fields and "film_thickness" in fields)
+        )
+        use_turbofan = (domain_mode == "turbofan") or (
+            domain_mode == "auto" and ("p_ratio" in fields and "t_ratio" in fields)
+        )
+
+        # 2. Bearing Domain: Reynolds EHL PDE + Paris-Erdogan Crack Growth ODE
+        if use_bearing:
+            if "pressure" in fields and "film_thickness" in fields:
+                reynolds_loss = self.reynolds_ehl_residual(
+                    fields["pressure"],
+                    fields["film_thickness"],
+                    fields.get("temperature", torch.ones_like(fields["pressure"]) * 320.0),
+                    fields.get("omega", torch.ones(fields["pressure"].shape[0], device=rul_pred.device) * 188.5)
+                )
+            if "crack_depth" in fields and "hertz_stress" in fields:
+                paris_loss, crack_mono = self.paris_erdogan_residual(
+                    fields["crack_depth"],
+                    fields["hertz_stress"]
+                )
+            elif "crack_depth" in fields and fields["crack_depth"].ndim == 3:
                 da_dt = compute_fourier_derivatives_1d(fields["crack_depth"])
-                rul_mono = torch.mean(torch.relu(-da_dt))
+                crack_mono = torch.mean(torch.relu(-da_dt))
+
+        # 3. Turbofan Domain: Brayton Thermodynamic Efficiency + Degradation-Rate Monotonicity
+        if use_turbofan:
+            if "p_ratio" in fields and "t_ratio" in fields:
+                brayton_mono, rul_mono = self.brayton_efficiency_residual(
+                    fields["p_ratio"],
+                    fields["t_ratio"],
+                    rul_pred
+                )
             else:
-                rul_mono = torch.tensor(0.0, device=rul_pred.device)
+                drul_dt = compute_fourier_derivatives_1d(rul_pred.unsqueeze(-1)).squeeze(-1)
+                rul_mono = torch.mean(torch.relu(drul_dt + 0.8))
 
         # Composite total
         loss_total = (
@@ -220,6 +234,7 @@ class MultiPhysicsLossEngine(nn.Module):
             "loss_data": float(rul_error.item()),
             "loss_reynolds": float(reynolds_loss.item()),
             "loss_paris": float(paris_loss.item()),
+            "loss_brayton": float(brayton_mono.item()),
             "loss_mono": float((crack_mono + brayton_mono + rul_mono).item()),
             "loss_total": float(loss_total.item())
         }

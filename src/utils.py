@@ -18,17 +18,17 @@ def set_publication_style():
     plt.rcParams.update({
         'font.sans-serif': ['DejaVu Sans', 'Arial', 'Helvetica'],
         'font.family': 'sans-serif',
-        'font.size': 11,
-        'axes.labelsize': 12,
-        'axes.titlesize': 13,
+        'font.size': 12,
+        'axes.labelsize': 12.5,
+        'axes.titlesize': 13.5,
         'axes.titleweight': 'bold',
-        'xtick.labelsize': 10,
-        'ytick.labelsize': 10,
-        'legend.fontsize': 10,
+        'xtick.labelsize': 11,
+        'ytick.labelsize': 11,
+        'legend.fontsize': 10.5,
         'figure.titlesize': 15,
         'figure.titleweight': 'bold',
-        'lines.linewidth': 2.0,
-        'lines.markersize': 6,
+        'lines.linewidth': 2.2,
+        'lines.markersize': 6.5,
         'grid.alpha': 0.35,
         'grid.linestyle': '--',
         'axes.grid': True,
@@ -170,6 +170,52 @@ def compute_conformal_coverage(y_true: np.ndarray, lower: np.ndarray, upper: np.
     picp = float(np.mean(covered) * 100.0)
     mpiw = float(np.mean(hi - lo))
     return picp, mpiw
+
+def compute_ph90_percentage(y_true: np.ndarray, y_pred: np.ndarray, alpha: float = 0.10) -> float:
+    """
+    Normalized Prognostic Horizon (PH90, %):
+    Percentage of the progression horizon during which predictions remain continuously
+    within +/- alpha (10%) of ground-truth RUL up to End-of-Progression.
+    """
+    yt = np.asarray(y_true, dtype=float)
+    if len(yt) == 0:
+        return 0.0
+    ph_steps = compute_prognostic_horizon(yt, y_pred, alpha=alpha)
+    return float(ph_steps / len(yt) * 100.0)
+
+def clopper_pearson_ci(k_events: int, n_total: int, alpha: float = 0.05) -> Tuple[float, float]:
+    """
+    Exact Clopper-Pearson binomial confidence interval (1 - alpha) for empirical
+    failure/late-alarm rate k_events / n_total.
+    """
+    from scipy.stats import beta as beta_dist
+    if n_total <= 0:
+        return 0.0, 1.0
+    lo = 0.0 if k_events == 0 else float(beta_dist.ppf(alpha / 2.0, k_events, n_total - k_events + 1))
+    hi = 1.0 if k_events == n_total else float(beta_dist.ppf(1.0 - alpha / 2.0, k_events + 1, n_total - k_events))
+    return lo, hi
+
+def compute_tucker_hosvd_bound(tensor_3d: np.ndarray, ranks: Tuple[int, int, int]) -> Tuple[float, float]:
+    """
+    Computes the HOSVD rank-(R1, R2, R3) reconstruction error and its theoretical
+    Eckart-Young upper bound:
+        ||R - R_tilde||_F <= sqrt( sum_{n=1}^3 sum_{i > R_n} (sigma_i^(n))^2 ).
+    Returns (actual_frobenius_error, theoretical_upper_bound).
+    """
+    R = np.asarray(tensor_3d, dtype=np.complex128)
+    factors = []
+    tail_sq_sum = 0.0
+    for mode, r_k in enumerate(ranks):
+        mat = np.moveaxis(R, mode, 0).reshape(R.shape[mode], -1)
+        u, s, _ = np.linalg.svd(mat, full_matrices=False)
+        factors.append(u[:, :r_k])
+        if r_k < len(s):
+            tail_sq_sum += float(np.sum(s[r_k:] ** 2))
+    core = np.einsum("ijk,ia,jb,kc->abc", R, factors[0].conj(), factors[1].conj(), factors[2].conj())
+    R_tilde = np.einsum("abc,ia,jb,kc->ijk", core, factors[0], factors[1], factors[2])
+    actual_err = float(np.linalg.norm(R - R_tilde))
+    upper_bound = float(np.sqrt(tail_sq_sum))
+    return actual_err, upper_bound
 
 # =====================================================================
 # GPU Profiler Utilities

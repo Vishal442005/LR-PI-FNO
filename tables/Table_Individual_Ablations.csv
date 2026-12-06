@@ -1,0 +1,5 @@
+Ablation_Variant,FD004_RMSE_Mean,FD004_RMSE_SD,PH90_Pct,PICP95_Pct,PINAW,LateAlarm_95CI_Upper_Pct
+"Proposed Rank-(8,8,8) + AA-CQR (w_low=2.5)",15.52,0.15,0.0,94.6,0.519,2.66
+Symmetric CQR Ablation (w_low=1.0),15.52,0.15,0.0,94.0,0.501,4.27
+Tucker Rank-4 Ablation,15.52,0.11,0.1,91.3,0.527,3.27
+Tucker Rank-16 Ablation,15.5,0.26,0.3,93.0,0.508,3.87

@@ -172,6 +172,10 @@ def load_cmapss_subset(subset: str = "FD001", window_size: int = 30) -> Dict[str
     test_df = pd.read_csv(test_file, sep=r"\s+", header=None, names=CMAPSS_COLS)
     true_rul = pd.read_csv(rul_file, sep=r"\s+", header=None).values.flatten()
 
+    # Ensure active sensors are float64 to avoid pandas LossySetitemError
+    train_df[ACTIVE_SENSORS] = train_df[ACTIVE_SENSORS].astype(np.float64)
+    test_df[ACTIVE_SENSORS] = test_df[ACTIVE_SENSORS].astype(np.float64)
+
     # Calculate piecewise-linear RUL target (knee-point RUL_max = 125)
     rul_list = []
     for _, group in train_df.groupby("unit_nr"):
