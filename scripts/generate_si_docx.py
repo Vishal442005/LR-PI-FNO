@@ -214,7 +214,7 @@ def generate_si_document():
     p_aff = doc.add_paragraph()
     p_aff.paragraph_format.space_after = Pt(14)
     p_aff.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_aff = p_aff.add_run("Department of Mechanical Engineering, Jawaharlal Nehru Government Engineering College, Sundernagar, Mandi, HP 175018, India\nEmail: vishalchandel@jngec.ac.in")
+    r_aff = p_aff.add_run("Department of Electronics and Communication Engineering / Computer Science and Engineering, Jawaharlal Nehru Government Engineering College (JNGEC), Sundernagar, Mandi, HP 175018, India\nEmail: chandelvishal445@gmail.com")
     r_aff.font.name = 'Times New Roman'
     r_aff.font.size = Pt(9.5)
     r_aff.font.italic = True
@@ -554,7 +554,10 @@ def generate_si_document():
     for d in TARGET_DOCX_DIRS:
         target_path = os.path.join(d, "Supplementary_Information.docx")
         if os.path.abspath(master_si_path) != os.path.abspath(target_path):
-            shutil.copy2(master_si_path, target_path)
+            try:
+                shutil.copy2(master_si_path, target_path)
+            except PermissionError:
+                print(f"[WARNING] Skipped locked SI DOCX: {target_path}")
         print(f"Copied SI DOCX to: {target_path}")
 
 if __name__ == "__main__":

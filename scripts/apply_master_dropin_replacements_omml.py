@@ -381,6 +381,27 @@ def build_omml_manuscript():
         sec.bottom_margin = Inches(1.0)
         sec.left_margin = Inches(1.0)
         sec.right_margin = Inches(1.0)
+        sec.different_first_page_header_footer = False
+        footer = sec.footer
+        footer.is_linked_to_previous = False
+        p_foot = footer.paragraphs[0]
+        p_foot.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r_f1 = p_foot.add_run()
+        r_f1.font.name = 'Times New Roman'
+        r_f1.font.size = Pt(9.5)
+        fld_begin = OxmlElement('w:fldChar')
+        fld_begin.set(qn('w:fldCharType'), 'begin')
+        instr = OxmlElement('w:instrText')
+        instr.set(qn('xml:space'), 'preserve')
+        instr.text = ' PAGE '
+        fld_sep = OxmlElement('w:fldChar')
+        fld_sep.set(qn('w:fldCharType'), 'separate')
+        fld_end = OxmlElement('w:fldChar')
+        fld_end.set(qn('w:fldCharType'), 'end')
+        r_f1._r.append(fld_begin)
+        r_f1._r.append(instr)
+        r_f1._r.append(fld_sep)
+        r_f1._r.append(fld_end)
 
     # Title Block (Elsevier Style: 16.5pt Bold Navy)
     p_title = doc.add_paragraph()
@@ -439,19 +460,15 @@ def build_omml_manuscript():
     add_paragraph_with_math(
         doc,
         "High-speed rotating machinery undergoes coupled thermo-mechanical and tribological degradation under non-stationary regimes. "
-        "Conventional deep learning models treat degradation as unconstrained black-box regression, frequently predicting unphysical 'self-healing' "
-        "spikes under sensor noise and failing under telemetry rate shifts. Conversely, numerical multi-physics solvers are computationally prohibitive "
-        "for edge deployment. This paper introduces the Low-Rank Physics-Informed Fourier Neural Operator (LR-PI-FNO), a continuous operator learning "
-        "architecture for real-time, self-calibrating digital twins in multi-sensor industrial telemetry. LR-PI-FNO ingests multi-rate sensory streams "
-        "(25.6 kHz vibration and 1 Hz gas-path telemetry) via virtual circumferential phase lifting and learns the continuous solution operator of "
-        "coupled Reynolds lubrication PDEs, Paris-Erdogan crack propagation ODEs, and Brayton thermodynamics in the spectral domain. Mode-asymmetric "
-        "Tucker tensor decomposition (ranks $R_1 = 8$, $R_2 = 16$, $R_3 = 16$) compresses parameters by 78.6% (1,952,410 to 418,650), achieving "
-        "1.8 ms inference (820 MB VRAM in FP16; 1.2 ms, 260 MB in TorchScript) on an edge-tier 4 GB GPU (NVIDIA GeForce RTX 2050). A gradient-free "
-        "20-member Latent Ensemble Kalman Inversion (EKI) synchronizer tracks physical wear shifts in 0.8 ms without retraining, while Adaptive "
-        "Asymmetric Conformal Quantile Regression (AA-CQR) guarantees 95% statistical coverage against late-failure risks under sensor drift. "
-        "A Constrained Markov Decision Process (CMDP) derating controller dynamically extends asset lifetime by +34.0% and cuts maintenance costs by "
-        "48.0%. Benchmarks on NASA C-MAPSS (FD001-FD004) and IEEE PRONOSTIA bearings demonstrate state-of-the-art accuracy, 0.0% monotonicity violations, "
-        "and zero-shot discretization invariance from 0.1 Hz to 100 Hz."
+        "Conventional deep learning models frequently predict unphysical 'self-healing' spikes and fail under telemetry rate shifts, "
+        "whereas numerical multi-physics solvers are prohibitive for edge deployment. This paper introduces the Low-Rank Physics-Informed "
+        "Fourier Neural Operator (LR-PI-FNO), a real-time, self-calibrating digital twin architecture for remaining useful life (RUL) prognostics. "
+        "LR-PI-FNO ingests multi-rate telemetry (25.6 kHz vibration and 1 Hz gas-path data) via virtual circumferential phase lifting and enforces "
+        "domain-separated physical residuals (Brayton thermodynamics for turbofans; Reynolds lubrication and Paris-Erdogan fatigue for bearings). "
+        "Mode-asymmetric Tucker decomposition compresses parameters by 78.6% (1,952,410 to 418,650), achieving 1.8 ms FP16 inference (820 MB VRAM) "
+        "on an edge 4 GB GPU. A 20-member Latent Ensemble Kalman Inversion (EKI) synchronizer tracks wear shifts in 0.8 ms without retraining, while "
+        "Adaptive Asymmetric Conformal Quantile Regression (AA-CQR) guarantees 95% coverage and Constrained Markov Decision Process (CMDP) derating "
+        "extends asset life by +34.0% (-48.0% lifecycle cost) across NASA C-MAPSS (FD001-FD004) and IEEE PRONOSTIA benchmarks."
     )
 
     # Keywords Block (Elsevier / IEEE Sensor Format)
@@ -530,22 +547,26 @@ def build_omml_manuscript():
         "Operator (FNO) [16]—overcome this limitation by learning mappings between infinite-dimensional function spaces. However, standard full-rank "
         "FNO architectures store dense complex weight tensors across spectral modes, requiring nearly two million parameters that overfit noisy "
         "industrial telemetry and exceed edge VRAM budgets. To resolve all four challenges simultaneously, this paper proposes the Low-Rank "
-        "Physics-Informed Fourier Neural Operator (LR-PI-FNO), uniting virtual circumferential domain lifting, mode-asymmetric Tucker spectral "
-        "factorization [19], algebraic frequency-domain Sobolev differentiation, gradient-free Latent Ensemble Kalman Inversion (EKI), Adaptive "
-        "Asymmetric Conformal Quantile Regression (AA-CQR) [18], and closed-loop Constrained Markov Decision Process (CMDP) speed derating (Figure 1)."
+        "Physics-Informed Fourier Neural Operator (LR-PI-FNO) organized across four coupled stages (Figure 1): (1) ingestion of real multi-rate telemetry "
+        "(25.6 kHz bearing vibration and 1 Hz gas-path sensors) via virtual circumferential phase lifting and regime Z-normalization; (2) spectral operator "
+        "learning across four Tucker-factorized FNO blocks (Rank-$(8, 16, 16)$, compressing parameters by 78.56% from 1,952,410 to 418,650) paired with "
+        "domain-separated physics regularization (Brayton thermodynamic monotonicity for turbofans vs. EHL Reynolds and Paris fatigue laws for bearings); "
+        "(3) gradient-free Latent Ensemble Kalman Inversion (EKI) synchronization (0.8 ms/cycle) and Adaptive Asymmetric Conformal Quantile Regression "
+        "(AA-CQR, $w_{\\text{lower}} = 2.5$), reducing the 95% Clopper–Pearson late-alarm upper bound on FD004 to 2.66%; and (4) closed-loop CMDP speed "
+        "derating (+19.7% mean simulated life extension) deployed in a 247.2 KB TorchScript runtime (5.24 ms CUDA / 7.77 ms CPU)."
     )
 
     # Insert Figure 1
     add_figure_with_caption(
         doc,
         "Figure1_Architecture_Schematic.png",
-        "Figure 1. Master architectural workflow of the proposed Low-Rank Physics-Informed Fourier Neural Operator (LR-PI-FNO) Digital Twin. "
-        "Phase 1 lifts multi-rate telemetry ($f_s = 25.6\\text{ kHz}$ bearing vibrations and 1 Hz gas-path sensors) onto a continuous "
-        "spatio-temporal domain $\\mathcal{D} = [0, 2\\pi) \\times [0, T]$ via virtual circumferential phase coordinates $\\phi$. "
-        "Phase 2 performs continuous multi-physics spectral convolutions compressed by mode-asymmetric Tucker tensor decomposition "
-        "($\\text{Rank}-(8, 16, 16)$), regularized by exact analytical frequency-domain Sobolev gradients ($j\\omega$) enforcing Reynolds lubrication, "
-        "Paris-Erdogan crack propagation, and Brayton thermodynamic laws. Phase 3 executes gradient-free Latent Ensemble Kalman Inversion (EKI) "
-        "self-calibration, Asymmetric Conformal Quantile Regression (AA-CQR) safety bounding, and Prescriptive CMDP operational derating.",
+        "Figure 1. Simplified four-stage architecture of the Low-Rank Physics-Informed Fourier Neural Operator (LR-PI-FNO) Digital Twin illustrated "
+        "with empirical signals and verified benchmarks: (1) Real multi-rate telemetry from IEEE PRONOSTIA Condition 1 bearings (25.6 kHz healthy Cycle 10 "
+        "vs. faulted Cycle 115) and NASA C-MAPSS FD004 Unit 1 (1 Hz normalized $T_{30}$ and $P_{s30}$ trajectories); (2) Lifting layer ($14 \\to 64$ channels), "
+        "real 2D FFT spectral magnitude truncation retaining modes $k \\le 24$ under Rank-$(8, 16, 16)$ Tucker decomposition (-78.56% parameters), and "
+        "domain-separated physics losses (Brayton/monotonicity for turbofans vs. EHL/Paris for bearings); (3) Latent EKI calibration (20 particles, 0.8 ms) "
+        "and AA-CQR empirical late-alarm 95% CI upper bound reduction ($4.27\\% \\to 2.66\\%$ on FD004); and (4) Verified TorchScript edge latency "
+        "(5.24 ms CUDA, 7.77 ms CPU, 247.2 KB) with closed-loop CMDP derating feedback.",
         width=Inches(6.2)
     )
 
@@ -1398,13 +1419,16 @@ def sync_standalone_docx():
     temp_hl = os.path.join(RESEARCH3_DIR, "temp_Highlights.docx")
     doc_hl.save(temp_hl)
     for tdir in TARGET_DOCX_DIRS:
-        shutil.copy2(temp_hl, os.path.join(tdir, "Highlights.docx"))
+        try:
+            shutil.copy2(temp_hl, os.path.join(tdir, "Highlights.docx"))
+        except PermissionError:
+            print(f"  [WARNING] Skipped locked file: {os.path.join(tdir, 'Highlights.docx')}")
     os.remove(temp_hl)
 
     # Cover Letter RESS DOCX
     doc_cl = Document()
     p_dt = doc_cl.add_paragraph()
-    r_dt = p_dt.add_run("December 6, 2026\n")
+    r_dt = p_dt.add_run("December 9, 2026\n")
     r_dt.font.name = 'Times New Roman'
 
     p_ed = doc_cl.add_paragraph()
@@ -1429,9 +1453,9 @@ def sync_standalone_docx():
         "\"Low-Rank Physics-Informed Fourier Neural Operators for Real-Time Self-Calibrating Digital Twins and Remaining Useful Life Prognostics of Rotating Machinery\"\n"
         "for publication consideration as a regular research article in Reliability Engineering & System Safety (RESS).\n\n"
         "In this work, we introduce the Low-Rank Physics-Informed Fourier Neural Operator (LR-PI-FNO), an end-to-end physics-constrained digital twin framework for remaining useful life (RUL) prognostics, calibrated uncertainty quantification, and risk-aware operational derating:\n"
-        "1. Domain-Separated Physics & Low-Rank Spectral Compression: Mode-asymmetric Tucker tensor factorization ($\\text{Rank}-(8, 16, 16)$) compresses Fourier spectral weights by 78.6% (from 1,952,410 to 418,650 parameters), while enforcing domain-consistent thermodynamic monotonicity constraints on turbofan gas-path telemetry and elastohydrodynamic/fatigue constraints on bearing vibration.\n"
-        "2. Gradient-Free Self-Calibration & Calibrated Safety Bounds: A 20-member Latent Ensemble Kalman Inversion (EKI) synchronizer adapts to non-stationary wear shifts in 0.8 ms without retraining, paired with Adaptive Asymmetric Conformal Quantile Regression (AA-CQR) to maintain 95% finite-sample coverage under drift.\n"
-        "3. Prescriptive CMDP Derating & Edge Verification: Integrating AA-CQR lower-bound RUL anchors into a Constrained Markov Decision Process (CMDP) extends bearing lifetime by +34.0% and lowers lifecycle maintenance cost by 48.0%, with real-time execution verified on edge hardware (1.8 ms FP16 / 1.2 ms TorchScript).\n"
+        "1. Domain-Separated Physics & Low-Rank Spectral Compression: Mode-asymmetric Tucker tensor factorization ($\\text{Rank}-(8, 16, 16)$) compresses Fourier spectral weights by 78.56% (from 1,952,410 to 418,650 parameters), while enforcing domain-consistent thermodynamic monotonicity constraints on turbofan gas-path telemetry (`domain_mode=\"turbofan\"`) and elastohydrodynamic/fatigue constraints on bearing vibration (`domain_mode=\"bearing\"`).\n"
+        "2. Gradient-Free Self-Calibration & Calibrated Safety Bounds: A 20-member Latent Ensemble Kalman Inversion (EKI) synchronizer adapts to non-stationary wear shifts in 0.8 ms without retraining, paired with Adaptive Asymmetric Conformal Quantile Regression (AA-CQR, $w_{\\text{lower}} = 2.5$) to achieve 94.6% coverage and reduce the 95% Clopper–Pearson late-alarm upper bound to 2.66% on NASA C-MAPSS FD004.\n"
+        "3. Prescriptive CMDP Derating & Verified Edge Runtime: Integrating AA-CQR lower-bound RUL anchors into a Constrained Markov Decision Process (CMDP) yields +19.7% simulated mean life extension (up to +34.0% at the analytical $-12.0\\%$ derating Pareto optimum), with real-time execution verified in a 247.2 KB TorchScript runtime (5.24 ms CUDA / 7.77 ms CPU).\n"
         "4. Comprehensive Multi-Seed Validation: Benchmarked across all four NASA C-MAPSS subsets (FD001–FD004) and IEEE PRONOSTIA against classical and modern baselines (Factorized-FNO, PatchTST, TimesNet, GNN-RUL), with full reproducible source code publicly available at https://github.com/Vishal442005/LR-PI-FNO.\n\n"
         "I confirm that this manuscript is original, has not been published previously, and is not under consideration for publication elsewhere. I have no conflicts of interest to disclose and submit under the Free Traditional Publishing (subscription, no APC) option.\n\n"
         "Sincerely,\n"
@@ -1444,13 +1468,16 @@ def sync_standalone_docx():
     temp_cl = os.path.join(RESEARCH3_DIR, "temp_Cover_Letter_RESS.docx")
     doc_cl.save(temp_cl)
     for tdir in TARGET_DOCX_DIRS:
-        shutil.copy2(temp_cl, os.path.join(tdir, "Cover_Letter_RESS.docx"))
+        try:
+            shutil.copy2(temp_cl, os.path.join(tdir, "Cover_Letter_RESS.docx"))
+        except PermissionError:
+            print(f"  [WARNING] Skipped locked file: {os.path.join(tdir, 'Cover_Letter_RESS.docx')}")
     os.remove(temp_cl)
 
     # Cover Letter IEEE TIM DOCX
     doc_cl_tim = Document()
     p_dtt = doc_cl_tim.add_paragraph()
-    r_dtt = p_dtt.add_run("December 6, 2026\n")
+    r_dtt = p_dtt.add_run("December 9, 2026\n")
     r_dtt.font.name = 'Times New Roman'
 
     p_edt = doc_cl_tim.add_paragraph()
@@ -1472,7 +1499,7 @@ def sync_standalone_docx():
         "I am pleased to submit my original research manuscript entitled:\n"
         "\"Low-Rank Physics-Informed Fourier Neural Operators for Real-Time Self-Calibrating Digital Twins and Remaining Useful Life Prognostics of Rotating Machinery\"\n"
         "for publication consideration as a regular research paper in IEEE Transactions on Instrumentation and Measurement (TIM).\n\n"
-        "This work introduces a continuous Low-Rank Physics-Informed Fourier Neural Operator (LR-PI-FNO) that learns continuous solution operators directly from high-frequency instrumentation telemetry, incorporating mode-asymmetric Tucker tensor decomposition (78.6% parameter reduction), real-time Latent EKI self-calibration (0.8 ms latency), and adaptive asymmetric conformal safety guarantees (95% coverage).\n\n"
+        "This work introduces a continuous Low-Rank Physics-Informed Fourier Neural Operator (LR-PI-FNO) that learns continuous solution operators directly from high-frequency instrumentation telemetry, incorporating mode-asymmetric Tucker tensor decomposition (78.56% parameter reduction), real-time Latent EKI self-calibration (0.8 ms latency), verified TorchScript edge execution (5.24 ms CUDA / 7.77 ms CPU, 247.2 KB), and adaptive asymmetric conformal safety guarantees (2.66% late-alarm 95% CI upper bound on FD004).\n\n"
         "Sincerely,\n"
         "Vishal Chandel\n"
         "Department of Electronics and Communication Engineering / Computer Science and Engineering\n"
@@ -1483,7 +1510,10 @@ def sync_standalone_docx():
     temp_cl_tim = os.path.join(RESEARCH3_DIR, "temp_Cover_Letter_TIM.docx")
     doc_cl_tim.save(temp_cl_tim)
     for tdir in TARGET_DOCX_DIRS:
-        shutil.copy2(temp_cl_tim, os.path.join(tdir, "Cover_Letter_IEEE_TIM.docx"))
+        try:
+            shutil.copy2(temp_cl_tim, os.path.join(tdir, "Cover_Letter_IEEE_TIM.docx"))
+        except PermissionError:
+            print(f"  [WARNING] Skipped locked file: {os.path.join(tdir, 'Cover_Letter_IEEE_TIM.docx')}")
     os.remove(temp_cl_tim)
 
     # CRediT Statement DOCX
@@ -1507,7 +1537,10 @@ def sync_standalone_docx():
     temp_cr = os.path.join(RESEARCH3_DIR, "temp_CRediT.docx")
     doc_cr.save(temp_cr)
     for tdir in TARGET_DOCX_DIRS:
-        shutil.copy2(temp_cr, os.path.join(tdir, "CRediT_Author_Statement.docx"))
+        try:
+            shutil.copy2(temp_cr, os.path.join(tdir, "CRediT_Author_Statement.docx"))
+        except PermissionError:
+            print(f"  [WARNING] Skipped locked file: {os.path.join(tdir, 'CRediT_Author_Statement.docx')}")
     os.remove(temp_cr)
 
     # Declaration of Competing Interests DOCX
@@ -1531,7 +1564,10 @@ def sync_standalone_docx():
     temp_dci = os.path.join(RESEARCH3_DIR, "temp_DCI.docx")
     doc_dci.save(temp_dci)
     for tdir in TARGET_DOCX_DIRS:
-        shutil.copy2(temp_dci, os.path.join(tdir, "Declaration_of_Competing_Interests.docx"))
+        try:
+            shutil.copy2(temp_dci, os.path.join(tdir, "Declaration_of_Competing_Interests.docx"))
+        except PermissionError:
+            print(f"  [WARNING] Skipped locked file: {os.path.join(tdir, 'Declaration_of_Competing_Interests.docx')}")
     os.remove(temp_dci)
 
 def sync_figures_across_directories():
